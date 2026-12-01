@@ -1,0 +1,9 @@
+# 编译产物与系统缓存
+build/
+.DS_Store
+*.xcodeproj/
+*.xcworkspace/
+.vscode/
+
+# 忽略第三方引擎目录
+cocos2d
