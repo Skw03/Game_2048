@@ -1,0 +1,34 @@
+#ifndef GAME2048_CLASSES_GAME_SCENE_H_
+#define GAME2048_CLASSES_GAME_SCENE_H_
+#include <vector>
+#include "GameBoard.h"
+#include "cocos2d.h"
+
+class GameScene : public cocos2d::Scene{
+    public:
+        static cocos2d::Scene* createScene();
+        bool init() override;
+        CREATE_FUNC(GameScene);
+
+        private:
+        void InitUI();
+        void SetupKeyboard();
+        void RefreshUI();
+        void HandleMove(game2048::Direction direction);
+        void RestartGame();
+
+        static cocos2d::Color4F GetCellColor(int value);
+        static cocos2d::Color4B GetTextColor(int value);
+        
+        game2048::GameBoard board_;
+        cocos2d::DrawNode* board_draw_node_ = nullptr;
+        std::vector<std::vector<cocos2d::Label*>> tile_labels_;
+        cocos2d::Label* score_label_ = nullptr;
+        cocos2d::Label* game_status_label_ = nullptr;
+        cocos2d::Vec2 board_origin_;
+        float board_side_length_ = 0.0f;
+        float cell_gap_ = 0.0f;
+        float cell_side_length_ = 0.0f;
+
+};
+#endif
