@@ -1,0 +1,264 @@
+#include "GameScene.h"
+#include <string>
+
+using namespace cocos2d;
+
+Scene* GameScene::createScene(){
+    return GameScene::create();
+}
+
+bool GameScene::init(){
+    if (!Scene::init()){
+        return false;
+    }
+    InitUI();
+    SetupKeyboard();
+    RefreshUI();
+
+    return true;
+}
+
+/***********************************************************
+函数名称：GameScene::SetupKeyboard
+函数功能：给当前场景绑定键盘监听，响应方向键、WASD 和 R 键
+参数说明：无
+实现方法：创建一个键盘监听器并设置按键回调：按上/W、下/S、左/A、右/D 时
+        调用 HandleMove 移动对应方向，按R键时调用RestartGame重开，
+        最后把监听器注册到引擎事件分发器上
+  ***********************************************************/
+
+void GameScene::SetupKeyboard(){
+    auto* listener = EventListenerKeyboard::create();
+    listener->onKeyPressed = [this](EventKeyboard::KeyCode key_code, Event*){
+        switch(key_code){
+            case EventKeyboard::KeyCode::KEY_UP_ARROW:
+            case EventKeyboard::KeyCode::KEY_W:
+                HandleMove(game2048::Direction::kUp);
+                break;
+
+            case EventKeyboard::KeyCode::KEY_DOWN_ARROW:
+            case EventKeyboard::KeyCode::KEY_S:
+                HandleMove(game2048::Direction::kDown);
+                break;
+      
+            case EventKeyboard::KeyCode::KEY_LEFT_ARROW:
+            case EventKeyboard::KeyCode::KEY_A:
+                HandleMove(game2048::Direction::kLeft);
+                break;
+      
+            case EventKeyboard::KeyCode::KEY_RIGHT_ARROW:
+            case EventKeyboard::KeyCode::KEY_D:
+                HandleMove(game2048::Direction::kRight);
+                break;
+            case EventKeyboard::KeyCode::KEY_R:
+                RestartGame();
+                break;
+        
+                default:
+                    break;
+    }
+  };
+  _eventDispatcher->addEventListenerWithSceneGraphPriority(listener, this);
+}
+
+/***********************************************************
+函数名称：GameScene::HandleMove
+函数功能：处理玩家的一次方向移动操作
+参数说明：direction - 玩家想要移动的方向（上、下、左、右）
+实现方法：把方向交给核心逻辑对象board_.Move()去算；
+        只有棋盘真的发生变化（返回 true）时，
+        才调用 RefreshUI()重画画面
+  ***********************************************************/
+
+void GameScene::HandleMove(game2048::Direction direction){
+    if(board_.Move(direction)){
+        RefreshUI();
+    }
+}
+
+/***********************************************************
+函数名称：GameScene::RestartGame
+函数功能：重新开始一局游戏
+参数说明：无
+实现方法：先让 board_.Reset()清空分数并重新随机生成开局方块，
+        再调用 RefreshUI() 把新棋盘画到屏幕上
+  ***********************************************************/
+
+void GameScene::RestartGame(){
+    board_.Reset();
+    RefreshUI();
+}
+
+/***********************************************************
+函数名称：GameScene::InitUI
+函数功能：搭建游戏界面的所有静态控件，并算好棋盘和每个格子的位置
+参数说明：无
+实现方法：先获取窗口大小和起点，铺上暖米白背景，再依次放好左上角“2048”标题、
+        右上角分数牌和“重新开始”按钮、棋盘上方状态提示栏；
+        接着按当前棋盘边长动态算出每个格子的像素边长，挂好画棋盘用的DrawNode画板，
+        并在每个格子中心预先摆好空白数字文字
+  ***********************************************************/
+
+void GameScene::InitUI(){
+  const Size visible_size = Director::getInstance()->getVisibleSize();
+  const Vec2 origin = Director::getInstance()->getVisibleOrigin();
+
+  // 1. 铺一层经典 2048 的暖米白背景（层级 0）
+  auto* background = LayerColor::create(Color4B(250, 248, 239, 255));
+  addChild(background, 0);
+
+  // 2. 左上角“2048”主标题
+  auto* title_label = Label::createWithSystemFont("2048", "PingFang SC", 56);
+  title_label->setTextColor(Color4B(119, 110, 101, 255));
+  title_label->setAnchorPoint(Vec2(0.0f, 0.5f));
+  title_label->setPosition(Vec2(origin.x + 30.0f, origin.y + visible_size.height - 65.0f));
+  addChild(title_label, 2);
+
+  // 3. 右上角分数显示
+  score_label_ = Label::createWithSystemFont("当前分数：0", "PingFang SC", 24);
+  score_label_->setTextColor(Color4B(119, 110, 101, 255));
+  score_label_->setAnchorPoint(Vec2(1.0f, 0.5f));
+  score_label_->setPosition(Vec2(origin.x + visible_size.width - 30.0f, origin.y + visible_size.height - 55.0f));
+  addChild(score_label_, 2);
+
+  // 4. 右上角“重新开始”文字按钮
+  auto* restart_label =Label::createWithSystemFont("重新开始", "PingFang SC", 20);
+  restart_label->setTextColor(Color4B(143, 122, 102, 255));
+  auto* restart_item = MenuItemLabel::create(restart_label, [this](Ref*){RestartGame();});
+  restart_item->setAnchorPoint(Vec2(1.0f, 0.5f));
+  restart_item->setPosition(Vec2(origin.x + visible_size.width - 30.0f,origin.y + visible_size.height - 95.0f));
+  auto* menu = Menu::create(restart_item, nullptr);
+  menu->setPosition(Vec2::ZERO);
+  addChild(menu, 2);
+
+  // 5. 棋盘上方的状态提示栏（显示操作说明 / 达成2048 / 游戏结束）
+  game_status_label_ = Label::createWithSystemFont("", "PingFang SC", 18);
+  game_status_label_->setTextColor(Color4B(119, 110, 101, 255));
+  game_status_label_->setPosition(Vec2(origin.x + visible_size.width * 0.5f, origin.y + visible_size.height - 150.0f));
+  addChild(game_status_label_, 2);
+
+  // 6. 根据当前棋盘边长，动态计算棋盘位置和每个格子的像素大小
+  const int n = board_.GetBoardSize();
+  board_side_length_ = 420.0f;
+  cell_gap_ = 10.0f;
+  cell_side_length_ = (board_side_length_ - cell_gap_ * static_cast<float>(n + 1)) / static_cast<float>(n);
+  board_origin_ = Vec2(origin.x + (visible_size.width - board_side_length_) * 0.5f, origin.y + 90.0f);
+
+  // 7. 创建画棋盘底框和方块的画笔（层级 1）
+  board_draw_node_ = DrawNode::create();
+  addChild(board_draw_node_, 1);
+
+  // 8. 为每个格子预先创建一个居中数字文字（层级 2，盖在方块上面）
+  const std::size_t n_size = static_cast<std::size_t>(n);
+  tile_labels_.assign(n_size, std::vector<Label*>(n_size, nullptr));
+
+  for(std::size_t r = 0; r < n_size; ++r){
+    for(std::size_t c = 0; c < n_size; ++c){
+      const float left_x = board_origin_.x + cell_gap_ + static_cast<float>(c) * (cell_side_length_ + cell_gap_);
+      const float bottom_y =board_origin_.y + cell_gap_ + static_cast<float>(n_size - 1 - r) * (cell_side_length_ + cell_gap_);
+
+      auto* cell_label = Label::createWithSystemFont("", "PingFang SC", cell_side_length_ * 0.42f);
+      cell_label->setPosition(Vec2(left_x + cell_side_length_ * 0.5f, bottom_y + cell_side_length_ * 0.5f));
+      addChild(cell_label, 2);
+      tile_labels_[r][c] = cell_label;
+    }
+  }
+}
+
+/***********************************************************
+函数名称：GameScene::RefreshUI
+函数功能：根据最新棋盘数据，重画棋盘方块、更新数字、分数和中文状态提示
+参数说明：无
+实现方法：先清空画板并重画棋盘棕灰色大底框；再双重循环遍历每个格子，
+        按数字查色画出对应彩色方块并更新居中文字（空格清空文字，
+        大数字适当缩小字号防止撑出格子）；最后刷新顶部当前分数，
+        并根据游戏结束或达成 2048 的状态更新提示语
+  ***********************************************************/
+
+void GameScene::RefreshUI(){
+  const auto& cells = board_.GetCells();
+  const std::size_t n = static_cast<std::size_t>(board_.GetBoardSize());
+
+  // 1. 擦干净画板，先画整个棋盘的棕灰色底框
+  board_draw_node_->clear();
+  const Vec2 board_top_right(board_origin_.x + board_side_length_, board_origin_.y + board_side_length_);
+  board_draw_node_->drawSolidRect(board_origin_, board_top_right, Color4F(187.0f / 255.0f, 173.0f / 255.0f, 160.0f / 255.0f, 1.0f));
+
+  // 2. 逐格画彩色方块，并更新格子中央的数字
+  for(std::size_t r = 0; r < n; ++r){
+    for(std::size_t c = 0; c < n; ++c){
+      const int value = cells[r][c];
+      const float left_x = board_origin_.x + cell_gap_ + static_cast<float>(c) * (cell_side_length_ + cell_gap_);
+      const float bottom_y = board_origin_.y + cell_gap_ + static_cast<float>(n - 1 - r) * (cell_side_length_ + cell_gap_);
+
+      const Vec2 bottom_left(left_x, bottom_y);
+      const Vec2 top_right(left_x + cell_side_length_, bottom_y + cell_side_length_);
+      board_draw_node_->drawSolidRect(bottom_left, top_right, GetCellColor(value));
+
+      Label* cell_label = tile_labels_[r][c];
+      if(value == 0){
+        cell_label->setString("");
+      }else{
+        cell_label->setString(std::to_string(value));
+        cell_label->setTextColor(GetTextColor(value));
+
+        float font_scale = 0.42f;
+        if(value >= 1000){
+          font_scale = 0.28f;
+        }else if(value >= 100){
+          font_scale = 0.35f;
+        }
+        cell_label->setSystemFontSize(cell_side_length_ * font_scale);
+      }
+    }
+  }
+
+  // 3. 更新分数与中文状态提示
+  score_label_->setString("当前分数：" + std::to_string(board_.GetScore()));
+
+  if(board_.IsGameOver()){
+    game_status_label_->setString("游戏结束！按 R 键或点击“重新开始”再来一局");
+  }else if(board_.HasReached2048()){
+    game_status_label_->setString("恭喜达成 2048！可继续挑战更高分（R 键重开）");
+  }else{
+    game_status_label_->setString("方向键 / WASD 移动方块，按 R 键重新开始");
+  }
+}
+
+Color4F GameScene::GetCellColor(int value){
+  switch(value){
+    case 0:
+      return Color4F(205.0f / 255.0f, 193.0f / 255.0f, 180.0f / 255.0f, 1.0f);
+    case 2:
+      return Color4F(238.0f / 255.0f, 228.0f / 255.0f, 218.0f / 255.0f, 1.0f);
+    case 4:
+      return Color4F(237.0f / 255.0f, 224.0f / 255.0f, 200.0f / 255.0f, 1.0f);
+    case 8:
+      return Color4F(242.0f / 255.0f, 177.0f / 255.0f, 121.0f / 255.0f, 1.0f);
+    case 16:
+      return Color4F(245.0f / 255.0f, 149.0f / 255.0f, 99.0f / 255.0f, 1.0f);
+    case 32:
+      return Color4F(246.0f / 255.0f, 124.0f / 255.0f, 95.0f / 255.0f, 1.0f);
+    case 64:
+      return Color4F(246.0f / 255.0f, 94.0f / 255.0f, 59.0f / 255.0f, 1.0f);
+    case 128:
+      return Color4F(237.0f / 255.0f, 207.0f / 255.0f, 114.0f / 255.0f, 1.0f);
+    case 256:
+      return Color4F(237.0f / 255.0f, 204.0f / 255.0f, 97.0f / 255.0f, 1.0f);
+    case 512:
+      return Color4F(237.0f / 255.0f, 200.0f / 255.0f, 80.0f / 255.0f, 1.0f);
+    case 1024:
+      return Color4F(237.0f / 255.0f, 197.0f / 255.0f, 63.0f / 255.0f, 1.0f);
+    case 2048:
+      return Color4F(237.0f / 255.0f, 194.0f / 255.0f, 46.0f / 255.0f, 1.0f);
+    default:
+      return Color4F(60.0f / 255.0f, 58.0f / 255.0f, 50.0f / 255.0f, 1.0f);
+  }
+}
+
+Color4B GameScene::GetTextColor(int value){
+  if(value <= 4){
+    return Color4B(119, 110, 101, 255);
+  }
+  return Color4B(249, 246, 242, 255);
+}
