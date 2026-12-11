@@ -25,7 +25,7 @@
 
 cmake_minimum_required(VERSION 3.6)
 
-set(APP_NAME HelloCpp)
+set(APP_NAME Game2048)
 
 project(${APP_NAME})
 
@@ -57,11 +57,13 @@ endif()
 # add cross-platforms source files and header files 
 list(APPEND GAME_SOURCE
      Classes/AppDelegate.cpp
-     Classes/HelloWorldScene.cpp
+     Classes/GameBoard.cpp
+     Classes/GameScene.cpp
      )
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
-     Classes/HelloWorldScene.h
+     Classes/GameBoard.h
+     Classes/GameScene.h
      )
 
 if(ANDROID)
@@ -130,6 +132,7 @@ else()
 endif()
 
 target_link_libraries(${APP_NAME} cocos2d)
+target_compile_features(${APP_NAME} PRIVATE cxx_std_17)
 target_include_directories(${APP_NAME}
         PRIVATE Classes
         PRIVATE ${COCOS2DX_ROOT_PATH}/cocos/audio/include/
