@@ -16,6 +16,7 @@ class GameScene : public cocos2d::Scene{
         void RefreshUI();
         void HandleMove(game2048::Direction direction);
         void RestartGame();
+        void ReturnToMenu();
 
         static cocos2d::Color4F GetCellColor(int value);
         static cocos2d::Color4B GetTextColor(int value);

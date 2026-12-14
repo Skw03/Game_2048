@@ -1,5 +1,6 @@
 #include "GameScene.h"
 #include <string>
+#include "MenuScene.h"
 
 using namespace cocos2d;
 
@@ -7,8 +8,16 @@ Scene* GameScene::createScene(){
     return GameScene::create();
 }
 
+/***********************************************************
+函数名称：GameScene::init
+函数功能：初始化 2048 游戏场景
+参数说明：无
+实现方法：先让父类 Scene::init() 完成底层初始化，失败就返回 false；
+        成功后依次搭好界面（InitUI）、绑定键盘（SetupKeyboard）并画出初始棋盘（RefreshUI）
+***********************************************************/
+
 bool GameScene::init(){
-    if (!Scene::init()){
+    if(!Scene::init()){
         return false;
     }
     InitUI();
@@ -20,12 +29,12 @@ bool GameScene::init(){
 
 /***********************************************************
 函数名称：GameScene::SetupKeyboard
-函数功能：给当前场景绑定键盘监听，响应方向键、WASD 和 R 键
+函数功能：给当前场景绑定键盘监听，响应方向键、WASD、R 键和 ESC 键
 参数说明：无
 实现方法：创建一个键盘监听器并设置按键回调：按上/W、下/S、左/A、右/D 时
-        调用 HandleMove 移动对应方向，按R键时调用RestartGame重开，
-        最后把监听器注册到引擎事件分发器上
-  ***********************************************************/
+        调用 HandleMove 移动对应方向，按 R 键时调用 RestartGame 重开，
+        按 ESC 键时调用 ReturnToMenu 返回主菜单，最后把监听器注册到引擎事件分发器上
+***********************************************************/
 
 void GameScene::SetupKeyboard(){
     auto* listener = EventListenerKeyboard::create();
@@ -53,7 +62,10 @@ void GameScene::SetupKeyboard(){
             case EventKeyboard::KeyCode::KEY_R:
                 RestartGame();
                 break;
-        
+            case EventKeyboard::KeyCode::KEY_ESCAPE:
+                ReturnToMenu();
+                break;
+
                 default:
                     break;
     }
@@ -90,77 +102,102 @@ void GameScene::RestartGame(){
 }
 
 /***********************************************************
+函数名称：GameScene::ReturnToMenu
+函数功能：从游戏界面返回主菜单
+参数说明：无
+实现方法：调用导演的 replaceScene()，配合 0.25 秒的淡入淡出动画切换回 MenuScene 主菜单场景
+***********************************************************/
+
+void GameScene::ReturnToMenu(){
+  Director::getInstance()->replaceScene(TransitionFade::create(0.25f, MenuScene::CreateScene()));
+}
+/***********************************************************
 函数名称：GameScene::InitUI
 函数功能：搭建游戏界面的所有静态控件，并算好棋盘和每个格子的位置
 参数说明：无
-实现方法：先获取窗口大小和起点，铺上暖米白背景，再依次放好左上角“2048”标题、
-        右上角分数牌和“重新开始”按钮、棋盘上方状态提示栏；
-        接着按当前棋盘边长动态算出每个格子的像素边长，挂好画棋盘用的DrawNode画板，
+实现方法：先获取窗口大小和左下角起点，铺上暖米白背景，再依次放好左上角“2048”标题、
+        右上角分数牌、“返回菜单”和“重新开始”按钮、棋盘上方状态提示栏；
+        接着按当前棋盘边长动态算出每个格子的像素边长，挂好画棋盘用的 DrawNode 画板，
         并在每个格子中心预先摆好空白数字文字
-  ***********************************************************/
+***********************************************************/
 
 void GameScene::InitUI(){
+
+  //获取屏幕窗口大小和左下角的起点坐标
   const Size visible_size = Director::getInstance()->getVisibleSize();
   const Vec2 origin = Director::getInstance()->getVisibleOrigin();
 
-  // 1. 铺一层经典 2048 的暖米白背景（层级 0）
+  //背景放在第0层也就是最底层
   auto* background = LayerColor::create(Color4B(250, 248, 239, 255));
   addChild(background, 0);
 
-  // 2. 左上角“2048”主标题
+  //左上角主标题 2048 放在第2层
   auto* title_label = Label::createWithSystemFont("2048", "PingFang SC", 56);
   title_label->setTextColor(Color4B(119, 110, 101, 255));
   title_label->setAnchorPoint(Vec2(0.0f, 0.5f));
   title_label->setPosition(Vec2(origin.x + 30.0f, origin.y + visible_size.height - 65.0f));
   addChild(title_label, 2);
 
-  // 3. 右上角分数显示
+  //右上角分数牌放在第2层，靠右对齐
   score_label_ = Label::createWithSystemFont("当前分数：0", "PingFang SC", 24);
   score_label_->setTextColor(Color4B(119, 110, 101, 255));
   score_label_->setAnchorPoint(Vec2(1.0f, 0.5f));
   score_label_->setPosition(Vec2(origin.x + visible_size.width - 30.0f, origin.y + visible_size.height - 55.0f));
   addChild(score_label_, 2);
+  
+  //右上角“返回菜单”和“重新开始”两个文字按钮并排放在第2层
+  auto* return_label = Label::createWithSystemFont("返回菜单", "PingFang SC", 20);
+  return_label->setTextColor(Color4B(143, 122, 102, 255));
 
-  // 4. 右上角“重新开始”文字按钮
-  auto* restart_label =Label::createWithSystemFont("重新开始", "PingFang SC", 20);
+  auto* return_item = MenuItemLabel::create(return_label, [this](Ref*){
+    ReturnToMenu();
+  });
+  return_item->setAnchorPoint(Vec2(1.0f, 0.5f));
+  return_item->setPosition(Vec2(origin.x + visible_size.width - 130.0f, origin.y + visible_size.height - 95.0f));
+
+  auto* restart_label = Label::createWithSystemFont("重新开始", "PingFang SC", 20);
   restart_label->setTextColor(Color4B(143, 122, 102, 255));
-  auto* restart_item = MenuItemLabel::create(restart_label, [this](Ref*){RestartGame();});
+
+  auto* restart_item = MenuItemLabel::create(restart_label, [this](Ref*){
+    RestartGame();
+  });
   restart_item->setAnchorPoint(Vec2(1.0f, 0.5f));
-  restart_item->setPosition(Vec2(origin.x + visible_size.width - 30.0f,origin.y + visible_size.height - 95.0f));
-  auto* menu = Menu::create(restart_item, nullptr);
+  restart_item->setPosition(Vec2(origin.x + visible_size.width - 30.0f, origin.y + visible_size.height - 95.0f));
+
+  auto* menu = Menu::create(return_item, restart_item, nullptr);
   menu->setPosition(Vec2::ZERO);
   addChild(menu, 2);
 
-  // 5. 棋盘上方的状态提示栏（显示操作说明 / 达成2048 / 游戏结束）
+  //棋盘上方的状态提示文字居中放在第2层
   game_status_label_ = Label::createWithSystemFont("", "PingFang SC", 18);
   game_status_label_->setTextColor(Color4B(119, 110, 101, 255));
   game_status_label_->setPosition(Vec2(origin.x + visible_size.width * 0.5f, origin.y + visible_size.height - 150.0f));
   addChild(game_status_label_, 2);
 
-  // 6. 根据当前棋盘边长，动态计算棋盘位置和每个格子的像素大小
+  //按当前棋盘边长，动态算出棋盘起点坐标和每个格子的像素边长
   const int n = board_.GetBoardSize();
   board_side_length_ = 420.0f;
   cell_gap_ = 10.0f;
   cell_side_length_ = (board_side_length_ - cell_gap_ * static_cast<float>(n + 1)) / static_cast<float>(n);
   board_origin_ = Vec2(origin.x + (visible_size.width - board_side_length_) * 0.5f, origin.y + 90.0f);
 
-  // 7. 创建画棋盘底框和方块的画笔（层级 1）
+  //第1层放置用来画棋盘底框和彩色方块的画板
   board_draw_node_ = DrawNode::create();
   addChild(board_draw_node_, 1);
 
-  // 8. 为每个格子预先创建一个居中数字文字（层级 2，盖在方块上面）
+  //提前在每个格子正中心放好空白数字文字，放在第2层盖在方块上面
   const std::size_t n_size = static_cast<std::size_t>(n);
   tile_labels_.assign(n_size, std::vector<Label*>(n_size, nullptr));
 
-  for(std::size_t r = 0; r < n_size; ++r){
-    for(std::size_t c = 0; c < n_size; ++c){
-      const float left_x = board_origin_.x + cell_gap_ + static_cast<float>(c) * (cell_side_length_ + cell_gap_);
-      const float bottom_y =board_origin_.y + cell_gap_ + static_cast<float>(n_size - 1 - r) * (cell_side_length_ + cell_gap_);
+  for(std::size_t row = 0; row < n_size; row++){
+    for(std::size_t col = 0; col < n_size; col++){
+      const float left_x = board_origin_.x + cell_gap_ + static_cast<float>(col) * (cell_side_length_ + cell_gap_);
+      const float bottom_y =board_origin_.y + cell_gap_ + static_cast<float>(n_size - 1 - row) * (cell_side_length_ + cell_gap_);
 
       auto* cell_label = Label::createWithSystemFont("", "PingFang SC", cell_side_length_ * 0.42f);
       cell_label->setPosition(Vec2(left_x + cell_side_length_ * 0.5f, bottom_y + cell_side_length_ * 0.5f));
       addChild(cell_label, 2);
-      tile_labels_[r][c] = cell_label;
+      tile_labels_[row][col] = cell_label;
     }
   }
 }
@@ -185,17 +222,17 @@ void GameScene::RefreshUI(){
   board_draw_node_->drawSolidRect(board_origin_, board_top_right, Color4F(187.0f / 255.0f, 173.0f / 255.0f, 160.0f / 255.0f, 1.0f));
 
   // 2. 逐格画彩色方块，并更新格子中央的数字
-  for(std::size_t r = 0; r < n; ++r){
-    for(std::size_t c = 0; c < n; ++c){
-      const int value = cells[r][c];
-      const float left_x = board_origin_.x + cell_gap_ + static_cast<float>(c) * (cell_side_length_ + cell_gap_);
-      const float bottom_y = board_origin_.y + cell_gap_ + static_cast<float>(n - 1 - r) * (cell_side_length_ + cell_gap_);
+  for(std::size_t row = 0; row < n; row++){
+    for(std::size_t col = 0; col < n; col++){
+      const int value = cells[row][col];
+      const float left_x = board_origin_.x + cell_gap_ + static_cast<float>(col) * (cell_side_length_ + cell_gap_);
+      const float bottom_y = board_origin_.y + cell_gap_ + static_cast<float>(n - 1 - row) * (cell_side_length_ + cell_gap_);
 
       const Vec2 bottom_left(left_x, bottom_y);
       const Vec2 top_right(left_x + cell_side_length_, bottom_y + cell_side_length_);
       board_draw_node_->drawSolidRect(bottom_left, top_right, GetCellColor(value));
 
-      Label* cell_label = tile_labels_[r][c];
+      Label* cell_label = tile_labels_[row][col];
       if(value == 0){
         cell_label->setString("");
       }else{

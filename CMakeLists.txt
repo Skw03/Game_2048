@@ -59,11 +59,13 @@ list(APPEND GAME_SOURCE
      Classes/AppDelegate.cpp
      Classes/GameBoard.cpp
      Classes/GameScene.cpp
+     Classes/MenuScene.cpp
      )
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
      Classes/GameBoard.h
      Classes/GameScene.h
+     Classes/MenuScene.h
      )
 
 if(ANDROID)
