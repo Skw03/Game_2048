@@ -4,12 +4,12 @@
 #include "cocos2d.h"
 
 class MenuScene : public cocos2d::Scene{
-    public:
+public:
     static cocos2d::Scene* CreateScene();
     bool init() override;
     CREATE_FUNC(MenuScene);
 
-    private:
+private:
     void InitUI();
     void StartClassicGame();
     void ContinueGame();

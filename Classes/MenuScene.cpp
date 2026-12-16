@@ -1,6 +1,9 @@
 #include "MenuScene.h"
+#include "LeaderboardScene.h"
+#include "SaveManager.h"
 #include <functional>
 #include <string>
+
 #include "GameScene.h"
 
 using namespace cocos2d;
@@ -21,7 +24,7 @@ Scene* MenuScene::CreateScene(){
 函数功能：初始化主菜单场景
 参数说明：无
 实现方法：先调用父类 Scene::init() 完成底层初始化，失败则返回 false；
-        成功后调用 InitUI() 搭建主菜单界面并返回 true
+         成功后调用 InitUI() 搭建主菜单界面并返回 true
 ***********************************************************/
 
 bool MenuScene::init(){
@@ -37,13 +40,12 @@ bool MenuScene::init(){
 函数功能：搭建主菜单界面的背景、标题、5 个功能按钮和底部提示文字
 参数说明：无
 实现方法：先获取窗口尺寸和左下角起点，铺上暖米白背景并居中放好“2048”大标题与副标题；
-        接着定义一个小工具函数 add_button，统一画出按钮的彩色底框和居中文字，
-        依次创建“开始经典模式”“继续上次对局”“固定棋盘挑战”“历史排行榜”“退出游戏”5 个按钮，
-        最后把所有按钮装进 Menu 容器，并在屏幕下方放好提示文字
+         接着定义一个小工具函数 add_button，统一画出按钮的彩色底框和居中文字，
+         依次创建“开始经典模式”“继续上次对局”“固定棋盘挑战”“历史排行榜”“退出游戏”5 个按钮，
+         最后把所有按钮装进 Menu 容器，并在屏幕下方放好提示文字
 ***********************************************************/
 
 void MenuScene::InitUI(){
-
     //获取屏幕窗口大小，左下角的起点坐标以及屏幕中心x坐标
     const Size visible_size = Director::getInstance()->getVisibleSize();
     const Vec2 origin = Director::getInstance()->getVisibleOrigin();
@@ -71,7 +73,7 @@ void MenuScene::InitUI(){
 
     Vector<MenuItem*> menu_items;
     //按钮宽度
-    const float button_width = 260.0f;  
+    const float button_width = 260.0f;
     //按钮高度
     const float button_height = 54.0f;
     //第0个按钮的中心y坐标
@@ -79,11 +81,8 @@ void MenuScene::InitUI(){
     //相邻两个按钮的中心点间隔
     const float step_y = 72.0f;
 
-// 在函数里面临时定义一个叫 add_button 的Lambda表达式
-// [&] 的意思是可以直接借用外面刚算好的 center_x、button_width、menu_items 等变量
-// 4 个参数分别是：按钮文字、第几个按钮(0~4)、按钮底色、点击后要执行的函数 on_click
 
-    auto add_button = [&](const std::string& text, int index, const Color4F& bg_color, const std::function<void()> & on_click){
+    auto add_button = [&](const std::string& text, int index, const Color4F& bg_color, const std::function<void()>& on_click){
         const float y = start_y - static_cast<float>(index) * step_y;
         const Vec2 bottom_left(center_x - button_width * 0.5f, y - button_height * 0.5f);
         const Vec2 top_right(center_x + button_width * 0.5f, y + button_height * 0.5f);
@@ -96,9 +95,10 @@ void MenuScene::InitUI(){
             on_click();
         });
         item->setContentSize(Size(button_width, button_height));
+        label->setAnchorPoint(Vec2(0.5f, 0.5f));
         label->setPosition(Vec2(button_width * 0.5f, button_height * 0.5f));
-        item->setPosition(Vec2(center_x,y));
-        menu_items.pushBack(item);    
+        item->setPosition(Vec2(center_x, y));
+        menu_items.pushBack(item);
     };
 
     //定义按钮颜色
@@ -110,16 +110,19 @@ void MenuScene::InitUI(){
         StartClassicGame();
     });
 
-    add_button("继续上次对局", 1, menu_button_color, [](){
+    add_button("继续上次对局", 1, menu_button_color, [this](){
+        ContinueGame();
     });
 
     add_button("固定棋盘挑战", 2, menu_button_color, [](){
     });
 
-    add_button("历史排行榜", 3, menu_button_color, [](){
+    add_button("历史排行榜", 3, menu_button_color, [this](){
+        OpenLeaderBoard();
     });
 
-    add_button("退出游戏", 4, exit_button_color, [](){
+    add_button("退出游戏", 4, exit_button_color, [this](){
+        ExitGame();
     });
 
     auto* menu = Menu::createWithArray(menu_items);
@@ -141,4 +144,43 @@ void MenuScene::InitUI(){
 
 void MenuScene::StartClassicGame(){
     Director::getInstance()->replaceScene(TransitionFade::create(0.25f, GameScene::createScene()));
+}
+
+/***********************************************************
+函数名称：MenuScene::ContinueGame
+函数功能：点击“继续上次对局”后检查存档并恢复游戏
+参数说明：无
+实现方法：用SaveManager检查有没有本地存档；没有就在主菜单底部提示暂无存档，
+        有就淡入切换到 GameScene::createScene(true) 恢复上次进度
+***********************************************************/
+
+void MenuScene::ContinueGame(){
+    game2048::SaveManager save_manager(FileUtils::getInstance()->getWritablePath());
+    if(!save_manager.HasSavedClassicGame()){
+        hint_label_->setString("暂未无完成的存档，请先开始经典模式");
+        return;
+    }
+    Director::getInstance()->replaceScene(TransitionFade::create(0.25f, GameScene::createScene(true)));
+}
+
+/***********************************************************
+函数名称：MenuScene::OpenLeaderBoard
+函数功能：点击“历史排行榜”后跳转到排行榜界面
+参数说明：无
+实现方法：调用导演的replaceScene()，0.25 秒淡入淡出动画切换到LeaderboardScene
+***********************************************************/
+
+void MenuScene::OpenLeaderBoard(){
+    Director::getInstance()->replaceScene(TransitionFade::create(0.25f, LeaderboardScene::CreateScene()));
+}
+
+/***********************************************************
+函数名称：MenuScene::ExitGame
+函数功能：点击“退出游戏”后安全关闭程序
+参数说明：无
+实现方法：调用Cocos2d-x导演的end()方法正常结束游戏进程
+***********************************************************/
+
+void MenuScene::ExitGame(){
+  Director::getInstance()->end();
 }
