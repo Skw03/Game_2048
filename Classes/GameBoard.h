@@ -1,12 +1,12 @@
 #ifndef GAME2048_CLASSES_GAME_BOARD_H_
 #define GAME2048_CLASSES_GAME_BOARD_H_
 
-#include <random>
+#include <memory>
 #include <vector>
+#include "TileSpawner.h"
 
 namespace game2048{
-
-enum class Direction{
+  enum class Direction{
     kUp,
     kDown,
     kLeft,
@@ -35,9 +35,18 @@ public:
     void LoadState(const BoardMatrix& cells, int score, bool has_reached_2048);
     int GetMaxTile() const;
 
+    void StartChallenge(const BoardMatrix& initial_cells, int target_number, int max_moves, std::unique_ptr<TileSpawner> spawner);
+    bool IsChallengeMode() const{return is_challenge_mode_;}
+    bool IsChallengeWon() const{return is_challenge_won_;}
+    bool IsChallengeFailed() const{return is_challenge_failed_;}
+    int GetMoveCount() const{return move_count_;}
+    int GetMaxMoves()const {return max_moves_;}
+    int GetRemainingMoves() const{return max_moves_ - move_count_;}
+    int GetTargetNumber() const{return target_number_;}
+
 private:
     static bool SlideAndMergeLine(std::vector<int>& line, int& gained_score);
-    bool AddRandomTile();
+    
     void UpdateWinStatus();
 
     int board_size_;
@@ -45,7 +54,15 @@ private:
     int score_;
     bool is_game_over_;
     bool has_reached_2048_;
-    std::mt19937 random_number_engine_;
+    std::unique_ptr<TileSpawner> tile_spawner_;
+    bool is_challenge_mode_ = false;
+
+    bool is_challenge_won_ = false;
+    bool is_challenge_failed_ = false;
+    int move_count_ = 0;
+    int max_moves_ = 0;
+    int target_number_ = kWinNumber;
+    BoardMatrix challenge_initial_cells_;
 };
 
 }

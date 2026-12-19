@@ -34,9 +34,13 @@ public:
     std::vector<LeaderBoardEntry> LoadLeaderboard() const;
     void AddLeaderboardScore(int score, int max_tile) const;
 
+    int LoadUnlockedChallengeCount() const;
+    void UnlockChallengeCount(int new_count) const;
+
 private:
     std::string GetClassicSavePath() const;
     std::string GetLeaderboardPath() const;
+    std::string GetChallengeProgressPath() const;
     static std::string GetCurrentTimestamp();
 
     std::string save_path_;

@@ -1,10 +1,10 @@
 #include "MenuScene.h"
 #include "LeaderboardScene.h"
 #include "SaveManager.h"
+#include "GameScene.h"
+#include "ChallengeSelectScene.h"
 #include <functional>
 #include <string>
-
-#include "GameScene.h"
 
 using namespace cocos2d;
 
@@ -114,7 +114,8 @@ void MenuScene::InitUI(){
         ContinueGame();
     });
 
-    add_button("固定棋盘挑战", 2, menu_button_color, [](){
+    add_button("固定棋盘挑战", 2, menu_button_color, [this](){
+        OpenChallengeMode();
     });
 
     add_button("历史排行榜", 3, menu_button_color, [this](){
@@ -183,4 +184,15 @@ void MenuScene::OpenLeaderBoard(){
 
 void MenuScene::ExitGame(){
   Director::getInstance()->end();
+}
+
+/***********************************************************
+函数名称：MenuScene::OpenChallengeMode
+函数功能：点击主菜单“固定棋盘挑战”按钮后进入选关界面
+参数说明：无
+实现方法：调用导演的 replaceScene()，带 0.25 秒淡入淡出动画切换到 ChallengeSelectScene
+***********************************************************/
+
+void MenuScene::OpenChallengeMode(){
+  Director::getInstance()->replaceScene(TransitionFade::create(0.25f, ChallengeSelectScene::CreateScene()));
 }

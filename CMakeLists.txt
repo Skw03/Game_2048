@@ -62,6 +62,9 @@ list(APPEND GAME_SOURCE
      Classes/MenuScene.cpp
      Classes/SaveManager.cpp
      Classes/LeaderboardScene.cpp
+     Classes/TileSpawner.cpp
+     Classes/ChallengeLevel.cpp
+     Classes/ChallengeSelectScene.cpp
      )
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
@@ -70,6 +73,9 @@ list(APPEND GAME_HEADER
      Classes/MenuScene.h
      Classes/SaveManager.h
      Classes/LeaderboardScene.h
+     Classes/TileSpawner.h
+     Classes/ChallengeLevel.h
+     Classes/ChallengeSelectScene.h
      )
 
 if(ANDROID)

@@ -2,13 +2,14 @@
 #define GAME2048_CLASSES_GAME_SCENE_H_
 
 #include <vector>
-
+#include <string>
 #include "GameBoard.h"
 #include "cocos2d.h"
 
 class GameScene : public cocos2d::Scene{
 public:
     static cocos2d::Scene* createScene(bool load_saved = false);
+    static cocos2d::Scene* createChallengeScene(int level);
     bool init() override;
     CREATE_FUNC(GameScene);
 
@@ -22,7 +23,8 @@ private:
 
     static cocos2d::Color4F GetCellColor(int value);
     static cocos2d::Color4B GetTextColor(int value);
-    bool InitWithOption(bool load_saved);
+    bool InitScene(bool load_saved, int level);
+    void GoToNextChallenge();
 
     game2048::GameBoard board_;
     cocos2d::DrawNode* board_draw_node_ = nullptr;
@@ -34,7 +36,10 @@ private:
     float cell_gap_ = 0.0f;
     float cell_side_length_ = 0.0f;
     bool score_recorded_ = false;
-    
+    int level_ = -1;
+    std::string challenge_name_;
+    cocos2d::DrawNode* next_level_bg_ = nullptr;
+    cocos2d::MenuItemLabel* next_level_item_ = nullptr;
 };
 
 #endif

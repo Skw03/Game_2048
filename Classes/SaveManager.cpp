@@ -218,4 +218,57 @@ void SaveManager::AddLeaderboardScore(int score, int max_tile) const{
     }
 }
 
+/***********************************************************
+函数名称：SaveManager::GetChallengeProgressPath
+函数功能：拼出挑战关卡解锁进度文件的完整路径
+参数说明：无
+实现方法：把存档目录 save_path_ 和文件名 "challenge_progress.txt" 拼在一起返回
+***********************************************************/
+
+std::string SaveManager::GetChallengeProgressPath() const{
+    return save_path_ + "challenge_progress.txt";
+}
+
+/***********************************************************
+函数名称：SaveManager::LoadUnlockedChallengeCount
+函数功能：读取当前已经解锁到第几关
+参数说明：无
+实现方法：尝试从 challenge_progress.txt 读出一个整数；如果文件不存在或数字小于 1，
+        默认返回 1（表示开局默认解锁第 1 关）
+***********************************************************/
+
+int SaveManager::LoadUnlockedChallengeCount() const{
+    std::ifstream in(GetChallengeProgressPath());
+    int unlocked_count = 1;
+    if(in.is_open() && (in >> unlocked_count) && unlocked_count >= 1){
+        return unlocked_count;
+    }
+
+  return 1;
+}
+
+/***********************************************************
+函数名称：SaveManager::UnlockChallengeCount
+函数功能：保存最新的关卡解锁进度（只增不减）
+参数说明：new_count - 通关后希望解锁到的关卡总数
+实现方法：先读出当前已解锁数量，只有 new_count 比当前值更大时才覆盖写入文件，
+        保证重玩旧关卡不会把后面已经解锁的关卡锁回去
+***********************************************************/
+
+void SaveManager::UnlockChallengeCount(int new_count) const{
+    const int current = LoadUnlockedChallengeCount();
+    if(new_count <= current){
+        return;
+    }
+    std::ofstream out(GetChallengeProgressPath());
+    
+    if(out.is_open()){
+        out << new_count << "\n";
+    }
+}
+
+  
+
+  
+
 }

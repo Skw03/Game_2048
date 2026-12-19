@@ -1,6 +1,9 @@
 #include "GameScene.h"
 #include "MenuScene.h"
 #include "SaveManager.h"
+#include "ChallengeLevel.h"
+#include "ChallengeSelectScene.h"
+
 #include <string>
 
 using namespace cocos2d;
@@ -15,13 +18,31 @@ using namespace cocos2d;
 
 Scene* GameScene::createScene(bool load_saved){
     auto* scene = new(std::nothrow) GameScene();
-    if(scene && scene->InitWithOption(load_saved)){
+    if(scene && scene->InitScene(load_saved, -1)){
       scene->autorelease();
 
       return scene;
     }
     delete scene;
 
+    return nullptr;
+}
+
+/***********************************************************
+函数名称：GameScene::createChallengeScene
+函数功能：创建指定关卡的挑战模式游戏场景
+参数说明：level - 要加载的预设挑战关卡下标（从 0 开始）
+实现方法：手动 new 出一个 GameScene 并调用 InitScene(false, level) 按挑战模式初始化，
+        成功后交给 Cocos2d-x 自动内存池管理并返回
+***********************************************************/
+
+Scene* GameScene::createChallengeScene(int level){
+    auto* scene = new(std::nothrow) GameScene();
+    if(scene && scene->InitScene(false, level)){
+        scene->autorelease();
+        return scene;
+    }
+    delete scene;
     return nullptr;
 }
 
@@ -34,30 +55,40 @@ Scene* GameScene::createScene(bool load_saved){
 ***********************************************************/
 
 bool GameScene::init(){
-    return InitWithOption(false);
+    return InitScene(false, -1);
 }
 
 /***********************************************************
-函数名称：GameScene::InitWithOption
-函数功能：按是否读档的选项完成游戏场景初始化
-参数说明：load_saved - 是否尝试从本地恢复上次未完成的经典模式存档
-实现方法：先初始化父类并复位入榜标记；若 load_saved 为 true，就用 SaveManager
-        读取存档并调用 board_.LoadState() 还原棋盘和分数；最后搭好界面、绑定按键并刷新画面
+函数名称：GameScene::InitScene
+函数功能：统一按“经典新开 / 经典读档 / 挑战关卡”三种入口初始化游戏场景
+参数说明：load_saved - 是否读取经典存档；level - 挑战关卡下标（< 0 表示经典模式）
+实现方法：先初始化父类并复位状态；若 level >= 0 则加载对应预设挑战关卡并启动挑战模式，
+        否则若 load_saved 为 true 则读档恢复经典模式；最后搭建界面、绑定按键并刷新画面
 ***********************************************************/
 
-bool GameScene::InitWithOption(bool load_saved){
+bool GameScene::InitScene(bool load_saved, int level){
     if(!Scene::init()){
       return false;
     }
 
     score_recorded_ = false;
-    if(load_saved){
-      game2048::SaveManager save_manager(FileUtils::getInstance()->getWritablePath());
-      game2048::SavedGameState state;
+    level_ = level;
+    challenge_name_.clear();
 
-      if(save_manager.LoadClassicGame(state)){
+    if(level_ >= 0){
+        const auto levels = game2048::GetPresetChallengeLevels();
+        if(level_ < static_cast<int>(levels.size())){
+                const auto& current_level = levels[static_cast<std::size_t>(level_)];
+                challenge_name_ = current_level.name;
+                board_.StartChallenge(current_level.initial_cells, current_level.target_number, current_level.max_moves, current_level.CreateSpawner());
+        }
+    }else if(load_saved){
+        game2048::SaveManager save_manager(FileUtils::getInstance()->getWritablePath());
+        game2048::SavedGameState state;
+
+        if(save_manager.LoadClassicGame(state)){
         board_.LoadState(state.cells, state.score, state.has_reached_2048);
-      }
+        }
     }
 
     InitUI();
@@ -126,16 +157,21 @@ void GameScene::SetupKeyboard(){
 
 void GameScene::HandleMove(game2048::Direction direction){
     if(board_.Move(direction)){
-      game2048::SaveManager save_manager(FileUtils::getInstance()->getWritablePath());
-
-      if(board_.IsGameOver() && !score_recorded_){
-        save_manager.AddLeaderboardScore(board_.GetScore(), board_.GetMaxTile());
-        save_manager.ClearSavedClassicGame();
-        score_recorded_ = true;
-      }else if(!board_.IsGameOver()){
-        save_manager.SaveClassicGame(board_);
-      }
-      RefreshUI();
+        game2048::SaveManager save_manager(FileUtils::getInstance()->getWritablePath());
+        if(board_.IsChallengeMode()){
+            if(board_.IsChallengeWon()){
+                save_manager.UnlockChallengeCount(level_ + 2);
+            }
+        }else{
+            if(board_.IsGameOver() && !score_recorded_){
+                save_manager.AddLeaderboardScore(board_.GetScore(), board_.GetMaxTile());
+                save_manager.ClearSavedClassicGame();
+                score_recorded_ = true;
+            }else if(!board_.IsGameOver()){
+                save_manager.SaveClassicGame(board_);
+            }
+         }
+        RefreshUI();
     }
 }
 
@@ -150,8 +186,10 @@ void GameScene::HandleMove(game2048::Direction direction){
 void GameScene::RestartGame(){
     board_.Reset();
     score_recorded_ = false;
-    game2048::SaveManager save_manager(FileUtils::getInstance()->getWritablePath());
-    save_manager.ClearSavedClassicGame();
+    if(!board_.IsChallengeMode()){
+        game2048::SaveManager save_manager(FileUtils::getInstance()->getWritablePath());
+        save_manager.ClearSavedClassicGame();
+    }
     RefreshUI();
 }
 
@@ -163,8 +201,28 @@ void GameScene::RestartGame(){
 ***********************************************************/
 
 void GameScene::ReturnToMenu(){
-    Director::getInstance()->replaceScene(
-            TransitionFade::create(0.25f, MenuScene::CreateScene()));
+    if(board_.IsChallengeMode()){
+        Director::getInstance()->replaceScene(TransitionFade::create(0.25f, ChallengeSelectScene::CreateScene()));
+        return;
+    }
+    Director::getInstance()->replaceScene(TransitionFade::create(0.25f, MenuScene::CreateScene()));
+}
+
+/***********************************************************
+函数名称：GameScene::GoToNextChallenge
+函数功能：点击通关后的“下一关”按钮，进入下一关或给出全通关敬请期待提示
+参数说明：无
+实现方法：查询总关卡数；如果当前不是最后一关，就淡入切换到下一关的挑战场景；
+        如果已经打通全部关卡，就在提示栏显示“恭喜全部通关！更多精彩关卡敬请期待～”
+***********************************************************/
+
+void GameScene::GoToNextChallenge(){
+    const int total_levels = static_cast<int>(game2048::GetPresetChallengeLevels().size());
+    if(level_ + 1 < total_levels){
+        Director::getInstance()->replaceScene(TransitionFade::create(0.25f, GameScene::createChallengeScene(level_ + 1)));
+    }else{
+        game_status_label_->setString("恭喜全部通关！更多精彩关卡敬请期待～");
+    }
 }
 
 /***********************************************************
@@ -201,8 +259,7 @@ void GameScene::InitUI(){
     addChild(score_label_, 2);
 
     //右上角“返回菜单”和“重新开始”两个文字按钮并排放在第2层
-    auto* return_label =
-            Label::createWithSystemFont("返回菜单", "PingFang SC", 20);
+    auto* return_label = Label::createWithSystemFont("返回菜单", "PingFang SC", 20);
     return_label->setTextColor(Color4B(143, 122, 102, 255));
 
     auto* return_item = MenuItemLabel::create(return_label, [this](Ref*){
@@ -256,6 +313,31 @@ void GameScene::InitUI(){
             tile_labels_[row][col] = cell_label;
         }
     }
+    // 9. 挑战模式通关后显示的“下一关”按钮（默认隐藏）
+    const float next_w = 180.0f;
+    const float next_h = 44.0f;
+    const float next_x = origin.x + visible_size.width * 0.5f;
+    const float next_y = origin.y + 45.0f;
+
+    next_level_bg_ = DrawNode::create();
+    next_level_bg_->drawSolidRect(Vec2(next_x - next_w * 0.5f, next_y - next_h * 0.5f),
+    Vec2(next_x + next_w * 0.5f, next_y + next_h * 0.5f),
+    Color4F(245.0f / 255.0f, 149.0f / 255.0f, 99.0f / 255.0f, 1.0f));
+    next_level_bg_->setVisible(false);
+    addChild(next_level_bg_, 1);
+
+    auto* next_label = Label::createWithSystemFont("下一关", "PingFang SC", 20);
+    next_label->setTextColor(Color4B(249, 246, 242, 255));
+    next_level_item_ = MenuItemLabel::create(next_label, [this](Ref*){GoToNextChallenge();});
+    next_level_item_->setContentSize(Size(next_w, next_h));
+    next_label->setAnchorPoint(Vec2(0.5f, 0.5f));
+    next_label->setPosition(Vec2(next_w * 0.5f, next_h * 0.5f));
+    next_level_item_->setPosition(Vec2(next_x, next_y));
+    next_level_item_->setVisible(false);
+
+    auto* next_menu = Menu::create(next_level_item_, nullptr);
+    next_menu->setPosition(Vec2::ZERO);
+    addChild(next_menu, 2);
 }
 
 /***********************************************************
@@ -303,15 +385,32 @@ void GameScene::RefreshUI(){
             }
         }
     }
+    if(board_.IsChallengeMode()){
+        score_label_->setString("目标：" + std::to_string(board_.GetTargetNumber()) + "  剩余：" + std::to_string(board_.GetRemainingMoves()) + "步");
 
-    score_label_->setString("当前分数：" + std::to_string(board_.GetScore()));
+        const bool show_next = board_.IsChallengeWon();
+        next_level_bg_->setVisible(show_next);
+        next_level_item_->setVisible(show_next);
 
-    if(board_.IsGameOver()){
-        game_status_label_->setString("游戏结束！按 R 键或点击“重新开始”再来一局");
-    }else if(board_.HasReached2048()){
-        game_status_label_->setString("恭喜达成 2048！可继续挑战更高分（R 键重开）");
+        if(board_.IsChallengeWon()){
+            game_status_label_->setString(challenge_name_ + " 通关成功！");
+        }else if(board_.IsChallengeFailed()){
+            game_status_label_->setString("挑战失败！按 R 键或点“重新开始”再试");
+        }else{
+            game_status_label_->setString(challenge_name_ + "（方向键/WASD 移动）");
+        }
     }else{
-        game_status_label_->setString("方向键 / WASD 移动方块，按 R 键重新开始");
+        next_level_bg_->setVisible(false);
+        next_level_item_->setVisible(false);
+        score_label_->setString("当前分数：" + std::to_string(board_.GetScore()));
+
+        if(board_.IsGameOver()){
+            game_status_label_->setString("游戏结束！按 R 键或点击“重新开始”再来一局");
+        }else if(board_.HasReached2048()){
+            game_status_label_->setString("恭喜达成 2048！可继续挑战更高分（R 键重开）");
+        }else{
+            game_status_label_->setString("方向键 / WASD 移动方块，按 R 键重新开始");
+        }
     }
 }
 
