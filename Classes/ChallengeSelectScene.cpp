@@ -41,18 +41,18 @@ void ChallengeSelectScene::InitUI(){
     const Vec2 origin = Director::getInstance()->getVisibleOrigin();
     const float center_x = origin.x + visible_size.width * 0.5f;
 
-    // 1. 暖米白背景
-    auto* background = LayerColor::create(Color4B(250, 248, 239, 255));
+    // 1. 深空暗黑背景
+    auto* background = LayerColor::create(Color4B(30, 34, 42, 255));
     addChild(background, 0);
 
     // 2. 顶部标题与副标题
     auto* title_label = Label::createWithSystemFont("固定棋盘挑战", "PingFang SC", 36);
-    title_label->setTextColor(Color4B(119, 110, 101, 255));
+    title_label->setTextColor(Color4B(229, 233, 240, 255));
     title_label->setPosition(Vec2(center_x, origin.y + visible_size.height - 68.0f));
     addChild(title_label, 2);
 
-    auto* sub_label = Label::createWithSystemFont("按顺序通关以解锁下一关卡", "PingFang SC", 17);
-    sub_label->setTextColor(Color4B(143, 122, 102, 255));
+    auto* sub_label = Label::createWithSystemFont("绿色：已通关   蓝色：可挑战   灰色：未解锁", "PingFang SC", 16);
+    sub_label->setTextColor(Color4B(154, 165, 184, 255));
     sub_label->setPosition(Vec2(center_x, origin.y + visible_size.height - 108.0f));
     addChild(sub_label, 2);
 
@@ -70,9 +70,9 @@ void ChallengeSelectScene::InitUI(){
     const float start_y = origin.y + visible_size.height - 200.0f;
     const float step_y = 108.0f;
 
-    const Color4F unlocked_color(245.0f / 255.0f, 149.0f / 255.0f, 99.0f / 255.0f, 1.0f);
-    const Color4F cleared_color(143.0f / 255.0f, 122.0f / 255.0f, 102.0f / 255.0f, 1.0f);
-    const Color4F locked_color(205.0f / 255.0f, 193.0f / 255.0f, 180.0f / 255.0f, 1.0f);
+    const Color4F unlocked_color(76.0f / 255.0f, 154.0f / 255.0f, 255.0f / 255.0f, 1.0f);
+    const Color4F cleared_color(54.0f / 255.0f, 179.0f / 255.0f, 126.0f / 255.0f, 1.0f);
+    const Color4F locked_color(59.0f / 255.0f, 66.0f / 255.0f, 82.0f / 255.0f, 1.0f);
 
     // 4. 逐个绘制关卡卡片
     for(std::size_t i = 0; i < levels.size(); ++i){
@@ -91,15 +91,8 @@ void ChallengeSelectScene::InitUI(){
         }
         draw_node->drawSolidRect(bottom_left, top_right, bg_color);
 
-        std::string title_text = levels[i].name;
-        if(is_cleared){
-            title_text += "（已通关）";
-        }else if(!is_unlocked){
-            title_text += "（未解锁）";
-        }
-
-        const Color4B text_color = is_unlocked ? Color4B(249, 246, 242, 255) : Color4B(119, 110, 101, 255);
-        const std::string card_text = title_text + "\n" + levels[i].description;
+        const Color4B text_color = is_unlocked ? Color4B(248, 250, 252, 255) : Color4B(154, 165, 184, 255);
+        const std::string card_text = levels[i].name + "\n" + levels[i].description;
 
         auto* card_label = Label::createWithSystemFont(card_text, "PingFang SC", 18);
         card_label->setAlignment(TextHAlignment::CENTER);
@@ -126,10 +119,10 @@ void ChallengeSelectScene::InitUI(){
     draw_node->drawSolidRect(
         Vec2(center_x - button_width * 0.5f, button_y - button_height * 0.5f),
         Vec2(center_x + button_width * 0.5f, button_y + button_height * 0.5f),
-        Color4F(143.0f / 255.0f, 122.0f / 255.0f, 102.0f / 255.0f, 1.0f));
+        Color4F(76.0f / 255.0f, 86.0f / 255.0f, 106.0f / 255.0f, 1.0f));
 
     auto* back_label = Label::createWithSystemFont("返回菜单", "PingFang SC", 22);
-    back_label->setTextColor(Color4B(249, 246, 242, 255));
+    back_label->setTextColor(Color4B(248, 250, 252, 255));
     auto* back_item = MenuItemLabel::create(back_label, [this](Ref*){ReturnToMenu();});
     back_item->setContentSize(Size(button_width, button_height));
     back_label->setAnchorPoint(Vec2(0.5f, 0.5f));
@@ -142,7 +135,7 @@ void ChallengeSelectScene::InitUI(){
     addChild(menu, 2);
 
     hint_label_ = Label::createWithSystemFont("点击已解锁关卡开始挑战", "PingFang SC", 17);
-    hint_label_->setTextColor(Color4B(119, 110, 101, 255));
+    hint_label_->setTextColor(Color4B(154, 165, 184, 255));
     hint_label_->setPosition(Vec2(center_x, origin.y + 135.0f));
     addChild(hint_label_, 2);
 }
@@ -172,8 +165,7 @@ void ChallengeSelectScene::SetupKeyboard(){
 ***********************************************************/
 
 void ChallengeSelectScene::StartChallengeLevel(int level_index){
-  Director::getInstance()->replaceScene(
-      TransitionFade::create(0.25f, GameScene::createChallengeScene(level_index)));
+  Director::getInstance()->replaceScene(TransitionFade::create(0.25f, GameScene::createChallengeScene(level_index)));
 }
 
 /***********************************************************
@@ -184,7 +176,6 @@ void ChallengeSelectScene::StartChallengeLevel(int level_index){
 ***********************************************************/
 
 void ChallengeSelectScene::ReturnToMenu(){
-  Director::getInstance()->replaceScene(
-      TransitionFade::create(0.25f, MenuScene::CreateScene()));
+  Director::getInstance()->replaceScene(TransitionFade::create(0.25f, MenuScene::CreateScene()));
 
 }

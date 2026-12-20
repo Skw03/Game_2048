@@ -1,6 +1,7 @@
 #ifndef GAME2048_CLASSES_GAME_SCENE_H_
 #define GAME2048_CLASSES_GAME_SCENE_H_
 
+#include <functional>
 #include <vector>
 #include <string>
 #include "GameBoard.h"
@@ -8,7 +9,7 @@
 
 class GameScene : public cocos2d::Scene{
 public:
-    static cocos2d::Scene* createScene(bool load_saved = false);
+    static cocos2d::Scene* createScene(bool load_saved = false, int board_size = game2048::GameBoard::kDefaultBoardSize);
     static cocos2d::Scene* createChallengeScene(int level);
     bool init() override;
     CREATE_FUNC(GameScene);
@@ -23,8 +24,14 @@ private:
 
     static cocos2d::Color4F GetCellColor(int value);
     static cocos2d::Color4B GetTextColor(int value);
-    bool InitScene(bool load_saved, int level);
+    bool InitScene(bool load_saved, int level, int board_size = game2048::GameBoard::kDefaultBoardSize);
     void GoToNextChallenge();
+    void ShowPopup(const std::string& title, const std::string& message,
+                   const std::string& left_text,
+                   const std::function<void()>& left_cb,
+                   const std::string& right_text,
+                   const std::function<void()>& right_cb);
+    void HidePopup();
 
     game2048::GameBoard board_;
     cocos2d::DrawNode* board_draw_node_ = nullptr;
@@ -40,6 +47,8 @@ private:
     std::string challenge_name_;
     cocos2d::DrawNode* next_level_bg_ = nullptr;
     cocos2d::MenuItemLabel* next_level_item_ = nullptr;
+    cocos2d::Node* popup_layer_ = nullptr;
+    bool has_shown_2048_popup_ = false;
 };
 
 #endif

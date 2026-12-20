@@ -17,6 +17,7 @@ struct SavedGameState{
 struct LeaderBoardEntry{
     int score = 0;
     int max_tile = 0;
+    int board_size = 4;
     std::string timestamp;
 };
 
@@ -32,7 +33,7 @@ public:
     void ClearSavedClassicGame() const;
 
     std::vector<LeaderBoardEntry> LoadLeaderboard() const;
-    void AddLeaderboardScore(int score, int max_tile) const;
+    void AddLeaderboardScore(int score, int max_tile, int board_size = 4) const;
 
     int LoadUnlockedChallengeCount() const;
     void UnlockChallengeCount(int new_count) const;

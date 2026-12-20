@@ -1,4 +1,5 @@
 #include "MenuScene.h"
+#include "ClassicSetupScene.h"
 #include "LeaderboardScene.h"
 #include "SaveManager.h"
 #include "GameScene.h"
@@ -52,18 +53,18 @@ void MenuScene::InitUI(){
     const float center_x = origin.x + visible_size.width * 0.5f;
 
     //背景放在第0层也就是最底层
-    auto* background = LayerColor::create(Color4B(250, 248, 239, 255));
+    auto* background = LayerColor::create(Color4B(30, 34, 42, 255));
     addChild(background, 0);
 
     //大标题“2048”居中放在第二层
     auto* title_label = Label::createWithSystemFont("2048", "PingFang SC", 68);
-    title_label->setTextColor(Color4B(119, 110, 101, 255));
+    title_label->setTextColor(Color4B(229, 233, 240, 255));
     title_label->setPosition(Vec2(center_x, origin.y + visible_size.height - 115.0f));
     addChild(title_label, 2);
 
     //副标题“数字合成 · 经典与挑战”放在大标题下方，放在第二层
-    auto* subtitle_label = Label::createWithSystemFont("数字合成 · 经典与调整", "PingFang SC", 20);
-    subtitle_label->setTextColor(Color4B(143, 122, 102, 255));
+    auto* subtitle_label = Label::createWithSystemFont("数字合成 · 经典与挑战", "PingFang SC", 20);
+    subtitle_label->setTextColor(Color4B(154, 165, 184, 255));
     subtitle_label->setPosition(Vec2(center_x, origin.y + visible_size.height - 170.0f));
     addChild(subtitle_label, 2);
 
@@ -89,7 +90,7 @@ void MenuScene::InitUI(){
         button_draw_node->drawSolidRect(bottom_left, top_right, bg_color);
 
         auto* label = Label::createWithSystemFont(text, "PingFang SC", 22);
-        label->setTextColor(Color4B(249, 246, 242, 255));
+        label->setTextColor(Color4B(248, 250, 252, 255));
 
         auto* item = MenuItemLabel::create(label, [on_click](Ref*){
             on_click();
@@ -102,9 +103,9 @@ void MenuScene::InitUI(){
     };
 
     //定义按钮颜色
-    const Color4F start_button_color(245.0f / 255.0f, 149.0f / 255.0f, 99.0f / 255.0f, 1.0f);
-    const Color4F menu_button_color(143.0f / 255.0f, 122.0f / 255.0f, 102.0f / 255.0f, 1.0f);
-    const Color4F exit_button_color(187.0f / 255.0f, 173.0f / 255.0f, 160.0f / 255.0f, 1.0f);
+    const Color4F start_button_color(76.0f / 255.0f, 154.0f / 255.0f, 255.0f / 255.0f, 1.0f);
+    const Color4F menu_button_color(76.0f / 255.0f, 86.0f / 255.0f, 106.0f / 255.0f, 1.0f);
+    const Color4F exit_button_color(59.0f / 255.0f, 66.0f / 255.0f, 82.0f / 255.0f, 1.0f);
 
     add_button("开始经典模式", 0, start_button_color, [this](){
         StartClassicGame();
@@ -131,20 +132,20 @@ void MenuScene::InitUI(){
     addChild(menu, 2);
 
     hint_label_ = Label::createWithSystemFont("请选择模式开始游戏", "PingFang SC", 18);
-    hint_label_->setTextColor(Color4B(119, 110, 101, 255));
+    hint_label_->setTextColor(Color4B(154, 165, 184, 255));
     hint_label_->setPosition(Vec2(center_x, origin.y + 85.0f));
     addChild(hint_label_, 2);
 }
 
 /***********************************************************
 函数名称：MenuScene::StartClassicGame
-函数功能：点击“开始经典模式”后进入 2048 游戏界面
+函数功能：点击“开始经典模式”后进入经典模式尺寸设置界面
 参数说明：无
-实现方法：调用导演的 replaceScene()，配合 0.25 秒的淡入淡出动画切换到 GameScene 场景
+实现方法：调用导演的 replaceScene()，配合 0.25 秒的淡入淡出动画切换到 ClassicSetupScene 场景
 ***********************************************************/
 
 void MenuScene::StartClassicGame(){
-    Director::getInstance()->replaceScene(TransitionFade::create(0.25f, GameScene::createScene()));
+    Director::getInstance()->replaceScene(TransitionFade::create(0.25f, ClassicSetupScene::CreateScene()));
 }
 
 /***********************************************************
@@ -183,7 +184,7 @@ void MenuScene::OpenLeaderBoard(){
 ***********************************************************/
 
 void MenuScene::ExitGame(){
-  Director::getInstance()->end();
+    Director::getInstance()->end();
 }
 
 /***********************************************************
@@ -194,5 +195,5 @@ void MenuScene::ExitGame(){
 ***********************************************************/
 
 void MenuScene::OpenChallengeMode(){
-  Director::getInstance()->replaceScene(TransitionFade::create(0.25f, ChallengeSelectScene::CreateScene()));
+    Director::getInstance()->replaceScene(TransitionFade::create(0.25f, ChallengeSelectScene::CreateScene()));
 }

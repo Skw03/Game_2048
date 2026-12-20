@@ -65,6 +65,7 @@ list(APPEND GAME_SOURCE
      Classes/TileSpawner.cpp
      Classes/ChallengeLevel.cpp
      Classes/ChallengeSelectScene.cpp
+     Classes/ClassicSetupScene.cpp
      )
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
@@ -76,6 +77,7 @@ list(APPEND GAME_HEADER
      Classes/TileSpawner.h
      Classes/ChallengeLevel.h
      Classes/ChallengeSelectScene.h
+     Classes/ClassicSetupScene.h
      )
 
 if(ANDROID)

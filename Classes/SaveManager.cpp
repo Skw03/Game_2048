@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <ctime>
 #include <fstream>
+#include <sstream>
 
 namespace game2048{
 
@@ -165,8 +166,29 @@ std::vector<LeaderBoardEntry> SaveManager::LoadLeaderboard() const{
         return entries;
     }
 
-    LeaderBoardEntry entry;
-    while(in >> entry.score >> entry.max_tile >> entry.timestamp){
+    std::string line;
+    while(std::getline(in, line)){
+        if(line.empty()){
+            continue;
+        }
+        std::istringstream iss(line);
+        LeaderBoardEntry entry;
+        int score = 0;
+        int max_tile = 0;
+        std::string third;
+        std::string fourth;
+        if(!(iss >> score >> max_tile >> third)){
+            continue;
+        }
+        entry.score = score;
+        entry.max_tile = max_tile;
+        if(iss >> fourth){
+            entry.board_size = std::stoi(third);
+            entry.timestamp = fourth;
+        }else{
+            entry.board_size = 4;
+            entry.timestamp = third;
+        }
         entries.push_back(entry);
     }
 
@@ -182,18 +204,19 @@ std::vector<LeaderBoardEntry> SaveManager::LoadLeaderboard() const{
 /***********************************************************
 函数名称：SaveManager::AddLeaderboardScore
 函数功能：把一局刚结算的成绩加入排行榜，只保留前 10 名并写回硬盘
-参数说明：score - 本局最终得分
-        max_tile - 本局最大方块数值
-实现方法：先读出已有榜单，把这条带当前时间的新记录加进去并重新从高到低排序；
-        如果超过 10 条就截断只留前 10 名，最后整份重新写进 leaderboard.txt
+参数说明：score - 本局最终得分；max_tile - 本局最大方块数值；
+        board_size - 本局棋盘边长（默认 4）
+实现方法：先读出已有榜单，把这条带棋盘尺寸和当前时间的新记录加进去并重新从高到低排序；
+        如果超过 10 条就截断只留前 10 名，最后按 4 列格式写进 leaderboard.txt
 ***********************************************************/
 
-void SaveManager::AddLeaderboardScore(int score, int max_tile) const{
+void SaveManager::AddLeaderboardScore(int score, int max_tile, int board_size) const{
     std::vector<LeaderBoardEntry> entries = LoadLeaderboard();
 
     LeaderBoardEntry new_entry;
     new_entry.score = score;
     new_entry.max_tile = max_tile;
+    new_entry.board_size = board_size;
     new_entry.timestamp = GetCurrentTimestamp();
     entries.push_back(new_entry);
 
@@ -214,7 +237,7 @@ void SaveManager::AddLeaderboardScore(int score, int max_tile) const{
         return;
     }
     for(const auto& item : entries){
-        out << item.score << " " << item.max_tile << " " << item.timestamp << "\n";
+        out << item.score << " " << item.max_tile << " " << item.board_size << " " << item.timestamp << "\n";
     }
 }
 
@@ -266,9 +289,5 @@ void SaveManager::UnlockChallengeCount(int new_count) const{
         out << new_count << "\n";
     }
 }
-
-  
-
-  
 
 }
